@@ -1,8 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import 'finance/finance_cloud.dart';
 import 'screens/home_screen.dart';
 
-void main() => runApp(const WishlistApp());
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const WishlistApp());
+  unawaited(FinanceCloud.instance.start());
+}
 
 class WishlistApp extends StatelessWidget {
   const WishlistApp({super.key});

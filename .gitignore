@@ -46,3 +46,19 @@ app.*.map.json
 
 # FVM Version Cache
 .fvm/
+# Local build configuration, signing material, and exported data
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.p8
+*.pem
+key.properties
+GoogleService-Info.plist
+google-services.json
+*.isar
+*.isar-lock
+*.isar.lock
+*.xlsx

@@ -1,6 +1,6 @@
 # Stash
 
-Stash is a single-screen Flutter wishlist for Android and iOS. Add things you want to buy, set a target price for each item, and track what you’ve set aside across bank accounts, cash, or other savings sources.
+Stash is a Flutter wishlist and monthly budget tracker for Android and iOS. The wishlist tracks purchase targets and savings. Finance tracks monthly income and expenses.
 
 ## Using the app
 
@@ -9,7 +9,18 @@ Stash is a single-screen Flutter wishlist for Android and iOS. Add things you wa
 3. Check the savings overview for the amount saved, the combined target, and what’s left. Amounts are shown in whole Pakistani rupees with comma separators, such as **Rs. 85,000**.
 4. Tap an item to edit it, or drag its handle to reorder the **To buy** list. Open the item’s menu to delete it or move it to **Purchased**. You can move a purchased item back to **To buy** from the same menu.
 
-The savings overview totals items in **To buy**. Wishlist data is stored locally on the device with SharedPreferences. The app requires no account or backend. Images added by URL need an internet connection when they aren’t already cached.
+The savings overview totals items in **To buy**. The wishlist uses SharedPreferences and opens without an account. Images added by URL need an internet connection when they aren’t already cached.
+
+## Finance sync
+
+Open Finance from the wallet icon. Income and expenses save to Isar immediately, including when offline. On Android with cloud configuration supplied, open **Finance sync** from the cloud icon, choose **Continue with Google**, then tap **Link this device**. Use the same Google account on each Android device you want to sync. On iOS, Finance stays local.
+
+Linking queues the Finance records already on the device. Pending edits survive a restart and sync after the app resumes or retries while open. For edits to the same record on multiple devices, the last edit accepted by Supabase becomes current. Each installation links its local Finance data to one account.
+
+### Set up the existing Supabase project
+
+1. In your Supabase project, apply [the Finance migration](supabase/migrations/20261219000100_stash_finance.sql) using its SQL Editor.
+2. Register the Android app's package name (`com.example.goals`) and signing certificate SHA-1 as an Android OAuth client in the Google Cloud project that contains your web OAuth client. Stash uses that web client ID for its native Android Google account picker.
 
 ## Run locally
 
@@ -21,6 +32,14 @@ From the project directory, run:
 flutter pub get
 flutter run
 ```
+
+To enable Android Finance sync, copy `.env.example` to `.env` if you don’t already have one. Fill in the Supabase project URL, its publishable or legacy anon key, and the Google OAuth web client ID. Then launch with:
+
+```sh
+flutter run --dart-define-from-file=.env
+```
+
+Git ignores `.env`. These values are embedded in the Android build, so use only public client configuration. Keep Supabase secret and service-role keys, database passwords, Google OAuth client secrets, and signing keys out of both the repository and the app configuration. Finance access is enforced by Supabase Row Level Security.
 
 The repository includes an FVM configuration. If you use FVM, run `fvm install` from the project directory and prefix the Flutter commands with `fvm`.
 
