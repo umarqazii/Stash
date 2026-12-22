@@ -51,3 +51,9 @@ flutter test
 ```
 
 The main screen is in `lib/screens/home_screen.dart`, the item editor is in `lib/widgets/item_form_dialog.dart`, and local persistence is in `lib/services/storage_service.dart`. Widget tests live in `test/widget_test.dart`.
+
+### Projection
+
+Projection uses one reusable plan. On the first open after upgrading, it carries over the current month and keeps the old monthly records in Isar. **Reset** clears checkmarks and removes custom expenses while keeping income and default expense edits.
+
+To enable sync, apply [the Projection migration](supabase/migrations/20261219000200_stash_projection.sql) in Supabase. In Projection on Android, open the cloud icon and link the same Google account on each device. An existing cloud plan supplies the starting point on additional devices, and offline changes queued on that device are applied on sync. When both devices edit the same expense, the last change accepted by Supabase wins.

@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'finance_store.dart';
 import 'finance_sync_record.dart';
+import 'projection/projection_store.dart';
 
 enum FinanceSyncStatus {
   starting,
@@ -23,14 +24,18 @@ class FinanceCloud extends ChangeNotifier with WidgetsBindingObserver {
   FinanceCloud._();
 
   static final instance = FinanceCloud._();
+  static bool get isAndroid =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
   static bool get isSupported =>
-      !kIsWeb &&
-      defaultTargetPlatform == TargetPlatform.android &&
+      isAndroid &&
       _url.isNotEmpty &&
       _anonKey.isNotEmpty &&
       _googleWebClientId.isNotEmpty;
 
-  static const _googleWebClientId = String.fromEnvironment('GOOGLE_WEB_CLIENT_ID');
+  static const _googleWebClientId = String.fromEnvironment(
+    'GOOGLE_WEB_CLIENT_ID',
+  );
   static const _url = String.fromEnvironment('SUPABASE_URL');
   // Supabase's legacy public client key. Finance access requires a user session.
   static const _anonKey = String.fromEnvironment('SUPABASE_PUBLIC_KEY');
@@ -38,6 +43,9 @@ class FinanceCloud extends ChangeNotifier with WidgetsBindingObserver {
   static const _refreshInterval = Duration(seconds: 30);
 
   final budgetUpdates = ValueNotifier<int>(0);
+  final projectionStatus = ValueNotifier<String>(
+    'Projection stays on this device until linked.',
+  );
   SupabaseClient? _client;
   Future<void>? _initializing;
   Future<void>? _initializingGoogle;
@@ -153,6 +161,11 @@ class FinanceCloud extends ChangeNotifier with WidgetsBindingObserver {
         _requested = false;
         final client = _client!;
         final account = user;
+        if (account != null) {
+          unawaited(_syncProjection(client, account.id));
+        } else {
+          projectionStatus.value = 'Sign in to sync Projection.';
+        }
         if (account == null) {
           _setStatus(FinanceSyncStatus.local);
         } else if (_owner == null) {
@@ -173,6 +186,40 @@ class FinanceCloud extends ChangeNotifier with WidgetsBindingObserver {
       }
     } finally {
       _running = false;
+    }
+  }
+
+  bool _projectionRunning = false;
+  bool _projectionRequested = false;
+
+  Future<void> _syncProjection(SupabaseClient client, String userId) async {
+    _projectionRequested = true;
+    if (_projectionRunning) return;
+    _projectionRunning = true;
+    try {
+      while (_projectionRequested && user?.id == userId) {
+        _projectionRequested = false;
+        try {
+          final result = await ProjectionStore.syncLinked(client, userId);
+          if (user?.id != userId) break;
+          projectionStatus.value = switch (result) {
+            true => 'Projection is up to date.',
+            false => 'Sign in with the account linked to Projection.',
+            null => 'Link Projection to sync it across devices.',
+          };
+        } catch (_) {
+          if (user?.id == userId) {
+            projectionStatus.value =
+                'Sync is waiting. Changes are saved on this device.';
+          }
+        }
+      }
+    } finally {
+      _projectionRunning = false;
+      final current = user?.id;
+      if (_projectionRequested && current != null) {
+        unawaited(_syncProjection(client, current));
+      }
     }
   }
 

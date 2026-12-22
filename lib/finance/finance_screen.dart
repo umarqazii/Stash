@@ -10,6 +10,7 @@ import 'finance_entry_sheet.dart';
 import 'finance_records.dart';
 import 'finance_store.dart';
 import 'finance_sync_sheet.dart';
+import 'projection/projection_screen.dart';
 
 class FinanceScreen extends StatefulWidget {
   const FinanceScreen({super.key});
@@ -181,6 +182,12 @@ class _FinanceScreenState extends State<FinanceScreen> {
       appBar: AppBar(
         title: const Text('Finance'),
         actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const ProjectionScreen()),
+            ),
+            child: const Text('Projection'),
+          ),
           if (FinanceCloud.isSupported)
             IconButton(
               tooltip: 'Finance sync',
