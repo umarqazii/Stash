@@ -1,5 +1,6 @@
 import 'package:isar_community/isar.dart';
-import 'package:path_provider/path_provider.dart';
+
+import '../../services/local_database.dart';
 
 part 'projection_records.g.dart';
 
@@ -34,8 +35,6 @@ class PlannedExpense {
   bool done = false;
 }
 
-Future<Isar>? _opening;
-
 const defaultNecessities = [
   ('Ammi', 5000),
   ('Balance', 600),
@@ -51,6 +50,9 @@ class ActiveProjection {
   late String document;
   late String initialDocument;
   String? owner;
+  String? lastReadableDocument;
+  String? unreadableDocument;
+  bool recoveredLocally = false;
 }
 
 @collection
@@ -60,26 +62,11 @@ class ProjectionMutation {
   late String patch;
 }
 
-Future<Isar> openProjection() async {
-  try {
-    return await (_opening ??= _open());
-  } catch (_) {
-    _opening = null;
-    rethrow;
-  }
-}
+final _database = LocalDatabase('stash_projection', [
+  ProjectionIncomeSchema,
+  PlannedExpenseSchema,
+  ActiveProjectionSchema,
+  ProjectionMutationSchema,
+]);
 
-Future<Isar> _open() async {
-  final directory = await getApplicationSupportDirectory();
-  return Isar.open(
-    [
-      ProjectionIncomeSchema,
-      PlannedExpenseSchema,
-      ActiveProjectionSchema,
-      ProjectionMutationSchema,
-    ],
-    directory: directory.path,
-    name: 'stash_projection',
-    inspector: false,
-  );
-}
+Future<Isar> openProjection() => _database.open();

@@ -4,8 +4,10 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/widgets.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:isar_community/isar.dart' show IsarError;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../bike/bike_store.dart';
 import 'finance_store.dart';
 import 'finance_sync_record.dart';
 import 'projection/projection_store.dart';
@@ -45,6 +47,9 @@ class FinanceCloud extends ChangeNotifier with WidgetsBindingObserver {
   final budgetUpdates = ValueNotifier<int>(0);
   final projectionStatus = ValueNotifier<String>(
     'Projection stays on this device until linked.',
+  );
+  final bikeStatus = ValueNotifier<String>(
+    'Link Bike to sync fillings across devices.',
   );
   SupabaseClient? _client;
   Future<void>? _initializing;
@@ -163,8 +168,10 @@ class FinanceCloud extends ChangeNotifier with WidgetsBindingObserver {
         final account = user;
         if (account != null) {
           unawaited(_syncProjection(client, account.id));
+          unawaited(_syncBike(client, account.id));
         } else {
           projectionStatus.value = 'Sign in to sync Projection.';
+          bikeStatus.value = 'Sign in to sync Bike.';
         }
         if (account == null) {
           _setStatus(FinanceSyncStatus.local);
@@ -207,10 +214,27 @@ class FinanceCloud extends ChangeNotifier with WidgetsBindingObserver {
             false => 'Sign in with the account linked to Projection.',
             null => 'Link Projection to sync it across devices.',
           };
-        } catch (_) {
+        } catch (error, stack) {
           if (user?.id == userId) {
-            projectionStatus.value =
-                'Sync is waiting. Changes are saved on this device.';
+            debugPrint('Projection sync failed: ${error.runtimeType}');
+            debugPrintStack(stackTrace: stack);
+            projectionStatus.value = switch (error) {
+              IsarError() =>
+                'Local Projection storage could not be accessed: ${error.message}',
+              FormatException() =>
+                'Projection data could not be read. ${error.message} '
+                    'The cloud response was not saved over your local plan.',
+              PostgrestException() =>
+                'Projection sync failed (database ${error.code ?? 'error'}). '
+                    'Your local plan and pending edits are retained.',
+              AuthException() =>
+                'Projection sign-in needs attention. Reconnect your account to sync.',
+              TimeoutException() =>
+                'Projection sync timed out. Your local plan and pending edits are retained.',
+              _ =>
+                'Projection sync failed (${error.runtimeType}). '
+                    'Your local plan and pending edits are retained.',
+            };
           }
         }
       }
@@ -219,6 +243,40 @@ class FinanceCloud extends ChangeNotifier with WidgetsBindingObserver {
       final current = user?.id;
       if (_projectionRequested && current != null) {
         unawaited(_syncProjection(client, current));
+      }
+    }
+  }
+
+  bool _bikeRunning = false;
+  bool _bikeRequested = false;
+
+  Future<void> _syncBike(SupabaseClient client, String userId) async {
+    _bikeRequested = true;
+    if (_bikeRunning) return;
+    _bikeRunning = true;
+    try {
+      while (_bikeRequested && user?.id == userId) {
+        _bikeRequested = false;
+        try {
+          final result = await BikeStore.syncLinked(client, userId);
+          if (user?.id != userId) break;
+          bikeStatus.value = switch (result) {
+            true => 'Bike is up to date.',
+            false => 'Sign in with the account linked to Bike.',
+            null => 'Link Bike to sync it across devices.',
+          };
+        } catch (_) {
+          if (user?.id == userId) {
+            bikeStatus.value =
+                'Sync is waiting. Changes are saved on this device.';
+          }
+        }
+      }
+    } finally {
+      _bikeRunning = false;
+      final current = user?.id;
+      if (_bikeRequested && current != null) {
+        unawaited(_syncBike(client, current));
       }
     }
   }

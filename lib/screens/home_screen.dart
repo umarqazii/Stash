@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../finance/finance_screen.dart';
+import '../bike/bike_screen.dart';
 import '../models/wishlist_item.dart';
 import '../services/storage_service.dart';
 import '../utils/amount_format.dart';
@@ -182,21 +183,15 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                             ),
                           ),
-                          if (!isLoading)
-                            Tooltip(
-                              message: 'Add item',
-                              child: FilledButton(
-                                onPressed: _openItemForm,
-                                child: const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.add, size: 18),
-                                    SizedBox(width: 6),
-                                    Text('Add item'),
-                                  ],
-                                ),
+                          IconButton(
+                            tooltip: 'Bike',
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const BikeScreen(),
                               ),
                             ),
+                            icon: const Icon(Icons.two_wheeler_outlined),
+                          ),
                           IconButton(
                             tooltip: 'Finance',
                             onPressed: () => Navigator.of(context).push(
@@ -204,7 +199,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                 builder: (_) => const FinanceScreen(),
                               ),
                             ),
-                            icon: const Icon(Icons.account_balance_wallet_outlined),
+                            icon: const Icon(
+                              Icons.account_balance_wallet_outlined,
+                            ),
                           ),
                         ],
                       ),
@@ -223,7 +220,27 @@ class _HomeScreenState extends State<HomeScreen> {
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
                     sliver: SliverToBoxAdapter(
-                      child: _sectionHeader('To buy', activeItems.length),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _sectionHeader('To buy', activeItems.length),
+                          ),
+                          Tooltip(
+                            message: 'Add item',
+                            child: FilledButton(
+                              onPressed: _openItemForm,
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.add, size: 18),
+                                  SizedBox(width: 6),
+                                  Text('Add'),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   if (activeItems.isEmpty)

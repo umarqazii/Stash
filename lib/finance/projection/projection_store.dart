@@ -9,6 +9,28 @@ import 'projection_records.dart';
 const _uuid = Uuid();
 const _incomeKey = 'income';
 
+int _wholeAmount(Object? value) {
+  if (value is num &&
+      value.isFinite &&
+      value == value.truncateToDouble() &&
+      value >= 0 &&
+      value <= 999999999999) {
+    return value.toInt();
+  }
+  throw const FormatException('Projection contains an invalid amount.');
+}
+
+(int?, List<ProjectionItem>) _readDocument(Map<String, dynamic> document) {
+  final keys = document.keys.where((key) => key != _incomeKey).toList()..sort();
+  return (
+    document[_incomeKey] == null ? null : _wholeAmount(document[_incomeKey]),
+    [
+      for (final key in keys)
+        ProjectionItem.fromJson(key, document[key] as Map<String, dynamic>),
+    ],
+  );
+}
+
 class ProjectionItem {
   const ProjectionItem(
     this.key,
@@ -18,14 +40,21 @@ class ProjectionItem {
     this.done,
   );
 
-  factory ProjectionItem.fromJson(String key, Map<String, dynamic> data) =>
-      ProjectionItem(
-        key,
-        ProjectionCategory.values.byName(data['category'] as String),
-        data['description'] as String,
-        data['amount'] as int,
-        data['done'] as bool,
-      );
+  factory ProjectionItem.fromJson(String key, Map<String, dynamic> data) {
+    if (!ProjectionCategory.values.any((c) => c.name == data['category'])) {
+      throw const FormatException('An expense has an invalid category.');
+    }
+    if (data['description'] is! String || data['done'] is! bool) {
+      throw const FormatException('An expense has missing or invalid fields.');
+    }
+    return ProjectionItem(
+      key,
+      ProjectionCategory.values.byName(data['category'] as String),
+      data['description'] as String,
+      _wholeAmount(data['amount']),
+      data['done'] as bool,
+    );
+  }
 
   final String key;
   final ProjectionCategory category;
@@ -101,6 +130,7 @@ class ProjectionStore {
         await db.activeProjections.put(
           ActiveProjection()
             ..document = encoded
+            ..lastReadableDocument = encoded
             ..initialDocument = encoded,
         );
       });
@@ -109,15 +139,58 @@ class ProjectionStore {
   }
 
   Future<(int?, List<ProjectionItem>)> read() async {
-    final document = _decode((await _db.activeProjections.get(1))!.document);
-    final keys = document.keys.where((key) => key != _incomeKey).toList()
-      ..sort();
-    return (
-      document[_incomeKey] as int?,
-      [
-        for (final key in keys)
-          ProjectionItem.fromJson(key, document[key] as Map<String, dynamic>),
-      ],
+    return _db.writeTxn(() async {
+      final state = (await _db.activeProjections.get(1))!;
+      return _readDocument(await _workingDocument(state));
+    });
+  }
+
+  Future<bool> recoveredLocally() async =>
+      (await _db.activeProjections.get(1))!.recoveredLocally;
+
+  // Called only inside a write transaction, so recovery cannot race a local
+  // edit or sync. Never discard the original unreadable bytes or edit queue.
+  Future<Map<String, dynamic>> _workingDocument(ActiveProjection state) async {
+    try {
+      final document = _decode(state.document);
+      _readDocument(document);
+      if (state.lastReadableDocument != state.document) {
+        await _db.activeProjections.put(
+          state..lastReadableDocument = state.document,
+        );
+      }
+      return document;
+    } on FormatException {
+      // Try the last validated snapshot, then the pre-sync migration snapshot.
+    } on TypeError {
+      // Older versions may have stored a document before validating its shape.
+    }
+    for (final encoded in [state.lastReadableDocument, state.initialDocument]) {
+      if (encoded == null) continue;
+      try {
+        final document = _decode(encoded);
+        _readDocument(document);
+        for (final row in await _db.projectionMutations.where().findAll()) {
+          _apply(document, _decode(row.patch));
+        }
+        _readDocument(document);
+        state.unreadableDocument ??= state.document;
+        final restored = jsonEncode(document);
+        await _db.activeProjections.put(
+          state
+            ..document = restored
+            ..lastReadableDocument = restored
+            ..recoveredLocally = true,
+        );
+        return document;
+      } on FormatException {
+        continue;
+      } on TypeError {
+        continue;
+      }
+    }
+    throw const FormatException(
+      'No readable local backup was found. Stored data has been preserved.',
     );
   }
 
@@ -185,11 +258,17 @@ class ProjectionStore {
     Map<String, dynamic> Function(Map<String, dynamic>) patchFor,
   ) => _db.writeTxn(() async {
     final state = (await _db.activeProjections.get(1))!;
-    final document = _decode(state.document);
+    final document = await _workingDocument(state);
     final patch = patchFor(document);
     if (patch.isEmpty) return;
     _apply(document, patch);
-    await _db.activeProjections.put(state..document = jsonEncode(document));
+    _readDocument(document);
+    final encoded = jsonEncode(document);
+    await _db.activeProjections.put(
+      state
+        ..document = encoded
+        ..lastReadableDocument = encoded,
+    );
     await _db.projectionMutations.put(
       ProjectionMutation()
         ..mutationId = _uuid.v4()
@@ -229,6 +308,9 @@ class ProjectionStore {
           )
           .timeout(timeout);
       if (client.auth.currentUser?.id != userId) return;
+      // Reject unreadable cloud data before acknowledging edits or replacing
+      // the working offline document.
+      _readDocument(remote);
       await _db.writeTxn(() async {
         await _db.projectionMutations.deleteAll(
           pending.map((row) => row.id).toList(),
@@ -237,10 +319,18 @@ class ProjectionStore {
         for (final row in await _db.projectionMutations.where().findAll()) {
           _apply(remote, _decode(row.patch));
         }
+        _readDocument(remote);
         final current = (await _db.activeProjections.get(1))!;
         final encoded = jsonEncode(remote);
-        if (encoded != current.document) {
-          await _db.activeProjections.put(current..document = encoded);
+        if (encoded != current.document ||
+            current.recoveredLocally ||
+            current.lastReadableDocument != encoded) {
+          await _db.activeProjections.put(
+            current
+              ..document = encoded
+              ..lastReadableDocument = encoded
+              ..recoveredLocally = false,
+          );
         }
       });
       if (pending.length < 100) return;

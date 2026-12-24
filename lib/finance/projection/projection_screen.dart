@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dart:async';
+import 'package:isar_community/isar.dart' show IsarError;
 
 import '../../utils/amount_format.dart';
 import '../finance_cloud.dart';
@@ -15,7 +16,11 @@ class ProjectionScreen extends StatefulWidget {
 
 class _ProjectionScreenState extends State<ProjectionScreen> {
   final _cloud = FinanceCloud.instance;
-  late final _store = ProjectionStore.open();
+  bool _showIncome = false;
+  bool _recoveredLocally = false;
+  Future<ProjectionStore>? _openingStore;
+  Future<ProjectionStore> get _store =>
+      _openingStore ??= ProjectionStore.open();
   late var _data = _read();
   StreamSubscription<void>? _updates;
 
@@ -29,6 +34,8 @@ class _ProjectionScreenState extends State<ProjectionScreen> {
   Future<void> _observe() async {
     try {
       final store = await _store;
+      if (!mounted) return;
+      await _updates?.cancel();
       if (mounted) _updates = store.watch().listen((_) => _refresh());
     } catch (_) {
       // The screen's data loader reports storage errors.
@@ -41,7 +48,25 @@ class _ProjectionScreenState extends State<ProjectionScreen> {
     super.dispose();
   }
 
-  Future<(int?, List<ProjectionItem>)> _read() async => (await _store).read();
+  Future<(int?, List<ProjectionItem>)> _read() async {
+    try {
+      final store = await _store;
+      final data = await store.read();
+      _recoveredLocally = await store.recoveredLocally();
+      return data;
+    } catch (error, stack) {
+      _openingStore = null;
+      debugPrint('Projection local load failed: ${error.runtimeType}');
+      debugPrintStack(stackTrace: stack);
+      rethrow;
+    }
+  }
+
+  void _retry() {
+    _openingStore = null;
+    _refresh();
+    unawaited(_observe());
+  }
 
   void _refresh() {
     if (!mounted) return;
@@ -256,11 +281,32 @@ class _ProjectionScreenState extends State<ProjectionScreen> {
           child: FutureBuilder<(int?, List<ProjectionItem>)>(
             future: _data,
             builder: (context, snapshot) {
-              if (snapshot.hasError) {
+              if (snapshot.hasError && !snapshot.hasData) {
                 return Center(
-                  child: TextButton(
-                    onPressed: _refresh,
-                    child: const Text('Retry loading projection'),
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          'Couldn’t read Projection from this device.',
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          snapshot.error is FormatException
+                              ? (snapshot.error as FormatException).message
+                              : snapshot.error is IsarError
+                              ? (snapshot.error as IsarError).message
+                              : 'Local read error: ${snapshot.error.runtimeType}.',
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 8),
+                        TextButton(
+                          onPressed: _retry,
+                          child: const Text('Retry loading projection'),
+                        ),
+                      ],
+                    ),
                   ),
                 );
               }
@@ -282,6 +328,16 @@ class _ProjectionScreenState extends State<ProjectionScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
+        if (_recoveredLocally)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Text(
+              'Recovered a readable local copy. You can keep editing offline. '
+              'This copy may be older; sync will fetch the latest plan. '
+              'The unreadable data and pending edits have been preserved.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
         _overview(income, projected, actual),
         const SizedBox(height: 22),
         Padding(
@@ -462,12 +518,36 @@ class _ProjectionScreenState extends State<ProjectionScreen> {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      Text(
-                        income == null ? '—' : _money(income),
-                        style: const TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.w800,
-                        ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            income == null
+                                ? '—'
+                                : _showIncome
+                                ? _money(income)
+                                : '••••••',
+                            style: const TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          if (income != null)
+                            IconButton(
+                              tooltip: _showIncome
+                                  ? 'Hide income'
+                                  : 'Show income',
+                              onPressed: () =>
+                                  setState(() => _showIncome = !_showIncome),
+                              color: ink,
+                              icon: Icon(
+                                _showIncome
+                                    ? Icons.visibility_off_outlined
+                                    : Icons.visibility_outlined,
+                                size: 20,
+                              ),
+                            ),
+                        ],
                       ),
                     ],
                   ),

@@ -64,3 +64,7 @@ google-services.json
 *.xlsx
 
 .vscode
+# Browser app dependencies and deployments
+web-app/node_modules/
+web-app/dist/
+web-app/.vercel/

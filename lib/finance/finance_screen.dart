@@ -24,6 +24,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
 
   final _cloud = FinanceCloud.instance;
   DateTime _month = DateTime.now();
+  bool _showIncome = false;
   List<ExpenseBucket> _bucketOrder = ExpenseBucket.values;
   late final Future<void> _initialBucketOrder = _loadBucketOrder();
   late Future<MonthlyBudget> _budget = _readBudget();
@@ -320,7 +321,9 @@ class _FinanceScreenState extends State<FinanceScreen> {
       amount: remaining == null ? '—' : formatRupees(remaining.toDouble()),
       detail: income == null
           ? 'Income not set'
-          : '${formatRupees(income.toDouble())} income',
+          : _showIncome
+          ? '${formatRupees(income.toDouble())} income'
+          : '•••••• income',
       warn: remaining != null && remaining < 0,
       progress: shareSpent?.clamp(0.0, 1.0),
       progressLabel: 'Monthly income spent',
@@ -336,11 +339,27 @@ class _FinanceScreenState extends State<FinanceScreen> {
               ),
               child: const Text('Set income'),
             )
-          : IconButton(
-              tooltip: 'Edit income',
-              onPressed: () => _editIncome(income),
-              color: SummaryCard.foreground,
-              icon: const Icon(Icons.edit_outlined, size: 18),
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  tooltip: _showIncome ? 'Hide income' : 'Show income',
+                  onPressed: () => setState(() => _showIncome = !_showIncome),
+                  color: SummaryCard.foreground,
+                  icon: Icon(
+                    _showIncome
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                    size: 18,
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Edit income',
+                  onPressed: () => _editIncome(income),
+                  color: SummaryCard.foreground,
+                  icon: const Icon(Icons.edit_outlined, size: 18),
+                ),
+              ],
             ),
     );
   }

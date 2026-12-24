@@ -1501,7 +1501,22 @@ const ActiveProjectionSchema = CollectionSchema(
       name: r'initialDocument',
       type: IsarType.string,
     ),
-    r'owner': PropertySchema(id: 2, name: r'owner', type: IsarType.string),
+    r'lastReadableDocument': PropertySchema(
+      id: 2,
+      name: r'lastReadableDocument',
+      type: IsarType.string,
+    ),
+    r'owner': PropertySchema(id: 3, name: r'owner', type: IsarType.string),
+    r'recoveredLocally': PropertySchema(
+      id: 4,
+      name: r'recoveredLocally',
+      type: IsarType.bool,
+    ),
+    r'unreadableDocument': PropertySchema(
+      id: 5,
+      name: r'unreadableDocument',
+      type: IsarType.string,
+    ),
   },
 
   estimateSize: _activeProjectionEstimateSize,
@@ -1528,7 +1543,19 @@ int _activeProjectionEstimateSize(
   bytesCount += 3 + object.document.length * 3;
   bytesCount += 3 + object.initialDocument.length * 3;
   {
+    final value = object.lastReadableDocument;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
     final value = object.owner;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
+    final value = object.unreadableDocument;
     if (value != null) {
       bytesCount += 3 + value.length * 3;
     }
@@ -1544,7 +1571,10 @@ void _activeProjectionSerialize(
 ) {
   writer.writeString(offsets[0], object.document);
   writer.writeString(offsets[1], object.initialDocument);
-  writer.writeString(offsets[2], object.owner);
+  writer.writeString(offsets[2], object.lastReadableDocument);
+  writer.writeString(offsets[3], object.owner);
+  writer.writeBool(offsets[4], object.recoveredLocally);
+  writer.writeString(offsets[5], object.unreadableDocument);
 }
 
 ActiveProjection _activeProjectionDeserialize(
@@ -1557,7 +1587,10 @@ ActiveProjection _activeProjectionDeserialize(
   object.document = reader.readString(offsets[0]);
   object.id = id;
   object.initialDocument = reader.readString(offsets[1]);
-  object.owner = reader.readStringOrNull(offsets[2]);
+  object.lastReadableDocument = reader.readStringOrNull(offsets[2]);
+  object.owner = reader.readStringOrNull(offsets[3]);
+  object.recoveredLocally = reader.readBool(offsets[4]);
+  object.unreadableDocument = reader.readStringOrNull(offsets[5]);
   return object;
 }
 
@@ -1573,6 +1606,12 @@ P _activeProjectionDeserializeProp<P>(
     case 1:
       return (reader.readString(offset)) as P;
     case 2:
+      return (reader.readStringOrNull(offset)) as P;
+    case 3:
+      return (reader.readStringOrNull(offset)) as P;
+    case 4:
+      return (reader.readBool(offset)) as P;
+    case 5:
       return (reader.readStringOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -2014,6 +2053,168 @@ extension ActiveProjectionQueryFilter
   }
 
   QueryBuilder<ActiveProjection, ActiveProjection, QAfterFilterCondition>
+  lastReadableDocumentIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'lastReadableDocument'),
+      );
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterFilterCondition>
+  lastReadableDocumentIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'lastReadableDocument'),
+      );
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterFilterCondition>
+  lastReadableDocumentEqualTo(String? value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'lastReadableDocument',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterFilterCondition>
+  lastReadableDocumentGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'lastReadableDocument',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterFilterCondition>
+  lastReadableDocumentLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'lastReadableDocument',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterFilterCondition>
+  lastReadableDocumentBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'lastReadableDocument',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterFilterCondition>
+  lastReadableDocumentStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'lastReadableDocument',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterFilterCondition>
+  lastReadableDocumentEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'lastReadableDocument',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterFilterCondition>
+  lastReadableDocumentContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'lastReadableDocument',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterFilterCondition>
+  lastReadableDocumentMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'lastReadableDocument',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterFilterCondition>
+  lastReadableDocumentIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'lastReadableDocument', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterFilterCondition>
+  lastReadableDocumentIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          property: r'lastReadableDocument',
+          value: '',
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterFilterCondition>
   ownerIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -2171,6 +2372,174 @@ extension ActiveProjectionQueryFilter
       );
     });
   }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterFilterCondition>
+  recoveredLocallyEqualTo(bool value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'recoveredLocally', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterFilterCondition>
+  unreadableDocumentIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'unreadableDocument'),
+      );
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterFilterCondition>
+  unreadableDocumentIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'unreadableDocument'),
+      );
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterFilterCondition>
+  unreadableDocumentEqualTo(String? value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'unreadableDocument',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterFilterCondition>
+  unreadableDocumentGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'unreadableDocument',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterFilterCondition>
+  unreadableDocumentLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'unreadableDocument',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterFilterCondition>
+  unreadableDocumentBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'unreadableDocument',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterFilterCondition>
+  unreadableDocumentStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'unreadableDocument',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterFilterCondition>
+  unreadableDocumentEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'unreadableDocument',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterFilterCondition>
+  unreadableDocumentContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'unreadableDocument',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterFilterCondition>
+  unreadableDocumentMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'unreadableDocument',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterFilterCondition>
+  unreadableDocumentIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'unreadableDocument', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterFilterCondition>
+  unreadableDocumentIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'unreadableDocument', value: ''),
+      );
+    });
+  }
 }
 
 extension ActiveProjectionQueryObject
@@ -2209,6 +2578,20 @@ extension ActiveProjectionQuerySortBy
     });
   }
 
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterSortBy>
+  sortByLastReadableDocument() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lastReadableDocument', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterSortBy>
+  sortByLastReadableDocumentDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lastReadableDocument', Sort.desc);
+    });
+  }
+
   QueryBuilder<ActiveProjection, ActiveProjection, QAfterSortBy> sortByOwner() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'owner', Sort.asc);
@@ -2219,6 +2602,34 @@ extension ActiveProjectionQuerySortBy
   sortByOwnerDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'owner', Sort.desc);
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterSortBy>
+  sortByRecoveredLocally() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'recoveredLocally', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterSortBy>
+  sortByRecoveredLocallyDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'recoveredLocally', Sort.desc);
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterSortBy>
+  sortByUnreadableDocument() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'unreadableDocument', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterSortBy>
+  sortByUnreadableDocumentDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'unreadableDocument', Sort.desc);
     });
   }
 }
@@ -2266,6 +2677,20 @@ extension ActiveProjectionQuerySortThenBy
     });
   }
 
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterSortBy>
+  thenByLastReadableDocument() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lastReadableDocument', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterSortBy>
+  thenByLastReadableDocumentDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lastReadableDocument', Sort.desc);
+    });
+  }
+
   QueryBuilder<ActiveProjection, ActiveProjection, QAfterSortBy> thenByOwner() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'owner', Sort.asc);
@@ -2276,6 +2701,34 @@ extension ActiveProjectionQuerySortThenBy
   thenByOwnerDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'owner', Sort.desc);
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterSortBy>
+  thenByRecoveredLocally() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'recoveredLocally', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterSortBy>
+  thenByRecoveredLocallyDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'recoveredLocally', Sort.desc);
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterSortBy>
+  thenByUnreadableDocument() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'unreadableDocument', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QAfterSortBy>
+  thenByUnreadableDocumentDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'unreadableDocument', Sort.desc);
     });
   }
 }
@@ -2299,11 +2752,38 @@ extension ActiveProjectionQueryWhereDistinct
     });
   }
 
+  QueryBuilder<ActiveProjection, ActiveProjection, QDistinct>
+  distinctByLastReadableDocument({bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'lastReadableDocument',
+        caseSensitive: caseSensitive,
+      );
+    });
+  }
+
   QueryBuilder<ActiveProjection, ActiveProjection, QDistinct> distinctByOwner({
     bool caseSensitive = true,
   }) {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'owner', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QDistinct>
+  distinctByRecoveredLocally() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'recoveredLocally');
+    });
+  }
+
+  QueryBuilder<ActiveProjection, ActiveProjection, QDistinct>
+  distinctByUnreadableDocument({bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'unreadableDocument',
+        caseSensitive: caseSensitive,
+      );
     });
   }
 }
@@ -2329,9 +2809,30 @@ extension ActiveProjectionQueryProperty
     });
   }
 
+  QueryBuilder<ActiveProjection, String?, QQueryOperations>
+  lastReadableDocumentProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'lastReadableDocument');
+    });
+  }
+
   QueryBuilder<ActiveProjection, String?, QQueryOperations> ownerProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'owner');
+    });
+  }
+
+  QueryBuilder<ActiveProjection, bool, QQueryOperations>
+  recoveredLocallyProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'recoveredLocally');
+    });
+  }
+
+  QueryBuilder<ActiveProjection, String?, QQueryOperations>
+  unreadableDocumentProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'unreadableDocument');
     });
   }
 }

@@ -1,9 +1,9 @@
 import 'dart:convert';
 
 import 'package:isar_community/isar.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
+import '../services/local_database.dart';
 import 'finance_records.dart';
 import 'finance_sync_record.dart';
 
@@ -29,25 +29,10 @@ class FinanceStore {
     FinanceChangeSchema,
   ];
   static const _uuid = Uuid();
-  static Future<FinanceStore>? _opening;
+  static final _database = LocalDatabase(databaseName, schemas);
 
-  static Future<FinanceStore> open() => _opening ??= _open();
-
-  static Future<FinanceStore> _open() async {
-    try {
-      final directory = await getApplicationSupportDirectory();
-      final isar = await Isar.open(
-        schemas,
-        name: databaseName,
-        directory: directory.path,
-        inspector: false,
-      );
-      return FinanceStore(isar);
-    } catch (_) {
-      _opening = null;
-      rethrow;
-    }
-  }
+  static Future<FinanceStore> open() async =>
+      FinanceStore(await _database.open());
 
   static int monthKey(DateTime month) => month.year * 100 + month.month;
 
